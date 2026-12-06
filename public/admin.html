@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Почта от Вари 💌</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #16161d;
+            --bg-card: #22222c;
+            --lavender: #b8a1d9;
+            --lavender-soft: #dfd3f2;
+            --gray-text: #a6a6b8;
+            --white-text: #f3f2f7;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg-dark);
+            color: var(--white-text);
+            font-family: 'Montserrat', sans-serif;
+            line-height: 1.6;
+            padding: 40px 20px 80px;
+        }
+        .wrap { max-width: 760px; margin: 0 auto; }
+        h1 {
+            font-family: 'Playfair Display', serif;
+            color: var(--lavender);
+            font-size: 30px;
+            margin-bottom: 6px;
+        }
+        h2 {
+            font-family: 'Playfair Display', serif;
+            color: var(--lavender);
+            font-size: 22px;
+            margin: 36px 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sub { color: var(--gray-text); font-size: 14px; }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid rgba(184, 161, 217, 0.25);
+            border-radius: 18px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            position: relative;
+        }
+        .card.new { border-color: var(--lavender); box-shadow: 0 0 20px rgba(184,161,217,0.25); }
+        .card .meta { font-size: 12px; color: var(--gray-text); margin-bottom: 6px; }
+        .card .body { white-space: pre-wrap; word-break: break-word; color: var(--lavender-soft); }
+        .card .title { font-weight: 700; }
+        .pill {
+            display: inline-block;
+            background: var(--lavender);
+            color: var(--bg-dark);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 8px;
+            border-radius: 50px;
+            margin-left: 6px;
+        }
+        .count {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 13px;
+            color: var(--gray-text);
+        }
+        .empty { color: var(--gray-text); font-size: 14px; font-style: italic; }
+        .btn {
+            background: linear-gradient(135deg, #9d81c7 0%, #b8a1d9 100%);
+            color: #16161d;
+            border: none;
+            padding: 12px 26px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .btn-small {
+            background: none;
+            border: 1px solid rgba(184,161,217,0.4);
+            color: var(--gray-text);
+            border-radius: 50px;
+            font-size: 11px;
+            padding: 3px 10px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-small:hover { color: var(--lavender); border-color: var(--lavender); }
+        .login {
+            max-width: 380px;
+            margin: 80px auto;
+            text-align: center;
+            background: var(--bg-card);
+            border: 1px solid var(--lavender);
+            border-radius: 24px;
+            padding: 36px 28px;
+        }
+        .login input {
+            width: 100%;
+            background: var(--bg-dark);
+            border: 1px solid rgba(184,161,217,0.4);
+            color: var(--white-text);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 15px;
+            margin: 18px 0 14px;
+        }
+        .login input:focus { outline: none; border-color: var(--lavender); }
+        .error { color: #f0a3b5; font-size: 13px; margin-top: 10px; min-height: 18px; }
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+        .toolbar .sub { font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <form class="login" id="login" onsubmit="login(event)">
+            <h1>Почта от Вари 💌</h1>
+            <p class="sub">Эта страница только для тебя</p>
+            <input type="password" id="pw" placeholder="Пароль" autocomplete="current-password" required>
+            <button class="btn" type="submit">Войти</button>
+            <p class="error" id="login-error"></p>
+        </form>
+
+        <div id="inbox" hidden>
+            <h1>Почта от Вари 💌</h1>
+            <p class="sub">Использованные купоны и записки из банки желаний. Страница обновляется сама каждые 30 секунд.</p>
+            <div class="toolbar">
+                <button class="btn" onclick="markSeen()">Отметить всё прочитанным</button>
+                <span class="sub" id="updated"></span>
+            </div>
+
+            <h2>🎟️ Купоны <span class="count" id="c-count"></span></h2>
+            <div id="coupons"></div>
+
+            <h2>🫙 Банка желаний <span class="count" id="w-count"></span></h2>
+            <div id="wishes"></div>
+        </div>
+    </div>
+
+    <script>
+        // Названия купонов (дни совпадают с адвентом на главной странице)
+        const COUPON_TITLES = {
+            3: 'Купон на любое желание',
+            7: 'Купон на «Мяу»',
+            10: 'Вечер кино или игр',
+            14: 'Купон на любое желание №2',
+            19: 'Купон на 10 фактов',
+            25: 'Золотой купон желаний',
+            26: 'Купон на правду'
+        };
+
+        let key = sessionStorage.getItem('admin_key') || '';
+        let lastNewCount = 0;
+        let initialized = false;
+        const baseTitle = document.title;
+
+        function fmt(iso) {
+            return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function el(tag, cls, text) {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text !== undefined) e.textContent = text;
+            return e;
+        }
+
+        async function api(path, opts = {}) {
+            const res = await fetch(path, { ...opts, headers: { 'x-admin-key': key, ...(opts.headers || {}) } });
+            if (res.status === 401) { logout('Неверный пароль'); throw new Error('unauthorized'); }
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || 'Ошибка сервера');
+            }
+            return res.json();
+        }
+
+        function logout(msg) {
+            key = '';
+            sessionStorage.removeItem('admin_key');
+            document.getElementById('inbox').hidden = true;
+            document.getElementById('login').hidden = false;
+            document.getElementById('login-error').textContent = msg || '';
+        }
+
+        async function login(e) {
+            e.preventDefault();
+            key = document.getElementById('pw').value;
+            try {
+                await load();
+                sessionStorage.setItem('admin_key', key);
+            } catch (err) {
+                if (err.message !== 'unauthorized') document.getElementById('login-error').textContent = err.message;
+            }
+        }
+
+        async function load() {
+            const data = await api('/api/admin/summary');
+            document.getElementById('login').hidden = true;
+            document.getElementById('inbox').hidden = false;
+            render(data);
+        }
+
+        function render({ coupons, wishes }) {
+            const cBox = document.getElementById('coupons');
+            const wBox = document.getElementById('wishes');
+            cBox.innerHTML = '';
+            wBox.innerHTML = '';
+
+            const newCount = coupons.filter(c => !c.seen).length + wishes.filter(w => !w.seen).length;
+            document.title = newCount ? `(${newCount}) ${baseTitle}` : baseTitle;
+            if (initialized && newCount > lastNewCount && 'Notification' in window && Notification.permission === 'granted') {
+                new Notification('Варя кое-что прислала 💌');
+            }
+            lastNewCount = newCount;
+            initialized = true;
+
+            document.getElementById('c-count').textContent = `${coupons.length} из ${Object.keys(COUPON_TITLES).length}`;
+            document.getElementById('w-count').textContent = wishes.length ? `${wishes.length}` : '';
+
+            if (!coupons.length) cBox.appendChild(el('p', 'empty', 'Варя пока не использовала ни одного купона'));
+            for (const c of coupons) {
+                const card = el('div', 'card' + (c.seen ? '' : ' new'));
+                const title = el('div', 'title', `${c.day} декабря · ${COUPON_TITLES[c.day] || 'Купон'}`);
+                if (!c.seen) title.appendChild(el('span', 'pill', 'новое'));
+                card.appendChild(el('div', 'meta', `Использован ${fmt(c.redeemedAt)}`));
+                card.appendChild(title);
+                if (c.note) card.appendChild(el('div', 'body', `«${c.note}»`));
+                const back = el('button', 'btn-small', 'Вернуть купон Варе');
+                back.onclick = async () => {
+                    if (!confirm('Купон снова станет доступен Варе. Продолжить?')) return;
+                    await api(`/api/admin/coupons/${c.day}`, { method: 'DELETE' });
+                    load();
+                };
+                card.appendChild(back);
+                cBox.appendChild(card);
+            }
+
+            if (!wishes.length) wBox.appendChild(el('p', 'empty', 'В банке пока нет записок'));
+            for (const w of wishes) {
+                const card = el('div', 'card' + (w.seen ? '' : ' new'));
+                const meta = el('div', 'meta', fmt(w.createdAt));
+                if (!w.seen) meta.appendChild(el('span', 'pill', 'новое'));
+                card.appendChild(meta);
+                card.appendChild(el('div', 'body', w.text));
+                const del = el('button', 'btn-small', 'Удалить');
+                del.onclick = async () => {
+                    if (!confirm('Удалить записку навсегда?')) return;
+                    await api(`/api/admin/wishes/${w.id}`, { method: 'DELETE' });
+                    load();
+                };
+                card.appendChild(del);
+                wBox.appendChild(card);
+            }
+
+            document.getElementById('updated').textContent = 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function markSeen() {
+            await api('/api/admin/mark-seen', { method: 'POST' });
+            lastNewCount = 0;
+            load();
+            if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+        }
+
+        if (key) load().catch(() => {});
+        setInterval(() => { if (key && !document.getElementById('inbox').hidden) load().catch(() => {}); }, 30000);
+    </script>
+</body>
+</html>
